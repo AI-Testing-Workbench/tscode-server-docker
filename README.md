@@ -69,6 +69,10 @@ $in="tscode-server.tar"; $out="$in.gz"; $src=[IO.File]::OpenRead($in); $dst=[IO.
 
 容器默认启动 TestAgent 服务；创建容器时注入 `TESTAGENT_AUTO_START=0`（`false`/`no`/`off` 亦可）可跳过该启动步骤。
 
+## 启动扩展脚本
+
+将需要随容器启动的 Shell 脚本放入仓库根目录 `scripts/`。Docker 构建时会将它们复制到容器内 `/root/.scripts/`。启动时会在后台启动 `/root/.custom.sh` 后，逐个用 Bash 后台启动 `/root/.scripts/*.sh`，并将工作目录设为 `/root/.scripts/`；各扩展脚本并发运行，不等待 `custom.sh` 或其他扩展脚本结束。输出合并记录到容器内 `/root/.scripts.log`（权限 `0600`）。无 `.sh` 文件时会跳过。扩展脚本以 root 身份运行，只应放入可信且互不依赖的脚本。
+
 
 ## OpenSandbox Chrome 沙盒模式
 

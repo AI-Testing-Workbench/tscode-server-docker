@@ -238,16 +238,18 @@ COPY gen-external-user.sh /root/.gen-external-user.sh
 COPY custom.sh /root/.custom.sh
 COPY chrome.sh /root/.chrome.sh
 COPY git-clone.sh /root/.git-clone.sh
+COPY scripts/ /root/.scripts/
 COPY git-helpers/init-credential-helper /root/.git-helper-temp/init-credential-helper
 COPY git-helpers/runtime-credential-helper /root/.git-helper-temp/runtime-credential-helper
 
-# 修改启动、自定义操作、clone 和 credential helper 脚本换行符为 Linux LF
+# 修改启动、自定义操作、clone、扩展和 credential helper 脚本换行符为 Linux LF
 RUN sed -i 's/\r$//' /root/.start.sh \
     && sed -i 's/\r$//' /root/.start-testagent.sh \
     && sed -i 's/\r$//' /root/.gen-external-user.sh \
     && sed -i 's/\r$//' /root/.custom.sh \
     && sed -i 's/\r$//' /root/.chrome.sh \
     && sed -i 's/\r$//' /root/.git-clone.sh \
+    && find /root/.scripts -maxdepth 1 -type f -name '*.sh' -exec sed -i 's/\r$//' {} + \
     && sed -i 's/\r$//' /root/.git-helper-temp/init-credential-helper \
     && sed -i 's/\r$//' /root/.git-helper-temp/runtime-credential-helper \
     && chmod 0755 /root/.start.sh \

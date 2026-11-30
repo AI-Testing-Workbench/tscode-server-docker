@@ -86,6 +86,7 @@ jobs:
         run: |
           mkdir -p context
           cp Dockerfile start.sh start-testagent.sh gen-external-user.sh custom.sh chrome.sh git-clone.sh testagent-cloud tscode-tls-legacy-renegotiation.cjs context/
+          cp -r scripts context/
           mkdir -p context/git-helpers
           cp git-helpers/init-credential-helper git-helpers/runtime-credential-helper context/git-helpers/
           mv server-artifact/vscode-server-linux-x64.tar.gz context/

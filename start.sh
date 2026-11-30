@@ -633,6 +633,30 @@ fi
 
 nohup bash /root/.custom.sh > /root/.custom.log 2>&1 </dev/null &
 
+# custom.sh 已提交后台后，再逐个启动可选的扩展 Shell 脚本。
+if [ -d /root/.scripts ] && [ ! -L /root/.scripts ]; then
+    scripts_log=/root/.scripts.log
+    scripts_log_ready=0
+    for startup_script in /root/.scripts/*.sh; do
+        if [ ! -f "$startup_script" ] || [ -L "$startup_script" ]; then
+            continue
+        fi
+        if [ "$scripts_log_ready" -eq 0 ]; then
+            if [ -L "$scripts_log" ] || { [ -e "$scripts_log" ] && [ ! -f "$scripts_log" ]; }; then
+                echo "[start] 扩展脚本日志路径类型非法，跳过 scripts 目录任务" >&2
+                break
+            fi
+            if ! touch "$scripts_log" || ! chmod 0600 "$scripts_log"; then
+                echo "[start] 扩展脚本日志准备失败，跳过 scripts 目录任务" >&2
+                break
+            fi
+            scripts_log_ready=1
+        fi
+        echo "[start] 后台启动扩展脚本: ${startup_script##*/}"
+        nohup bash -c 'cd /root/.scripts && exec bash "$1"' scripts "$startup_script" >>"$scripts_log" 2>&1 </dev/null &
+    done
+fi
+
 # 启动 SSH 服务
 if [ "$#" -eq 0 ]; then
     set -- /usr/sbin/sshd -D -e
