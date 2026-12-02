@@ -11,6 +11,23 @@ ssh-keygen -A
 
 # --- Start ---
 
+# 运行时挂载就绪后处理 Python 虚拟环境目录。
+if [ -L /opt/venv ] || { [ -e /opt/venv ] && [ ! -d /opt/venv ]; }; then
+    echo "[start] Python venv 路径存在但不是目录: /opt/venv" >&2
+    exit 1
+fi
+if [ -d /opt/venv ]; then
+    if find /opt/venv -mindepth 1 -maxdepth 1 -printf x -quit | grep -q x; then
+        echo "[start] Python venv 目录非空，跳过创建"
+    else
+        /usr/bin/python3.12 -m venv /opt/venv
+        echo "[start] Python venv 创建完成"
+    fi
+else
+    /usr/bin/python3.12 -m venv /opt/venv
+    echo "[start] Python venv 创建完成"
+fi
+
 # 容器启动只处理可选的软件镜像配置。
 if [ "${TESTAGENT_CLOUD_MODE:-}" = "1" ]; then
     if ! python3 - "${TESTAGENT_CLOUD_PIP_URL:-}" "${TESTAGENT_CLOUD_NPM_URL:-}" <<'PY'
@@ -401,7 +418,7 @@ case "${TESTAGENT_ENABLE_CHROME:-}" in
         ;;
 esac
 
-# sshd 为每个会话重新组装环境；传递调用方注入的 TESTAGENT_* 配置。
+# sshd 为每个会话重新组装环境；传递 Python venv 环境和调用方注入的 TESTAGENT_* 配置。
 # 主 SSH 服务监听 2222；读取同一 sshd 配置的会话使用相同环境变量。
 write_sshd_environment_config() {
     local sshd_config=/etc/ssh/sshd_config
@@ -486,7 +503,7 @@ write_sshd_environment_config() {
         local escaped_value
         local LC_ALL=C
 
-        if [[ ! "$environment_name" =~ ^TESTAGENT[A-Za-z0-9_]*$ ]]; then
+        if [[ ! "$environment_name" =~ ^(TESTAGENT[A-Za-z0-9_]*|VIRTUAL_ENV|PATH)$ ]]; then
             echo "[start] 非法的 SSHD 环境变量名: $environment_name" >&2
             return 1
         fi
@@ -499,6 +516,16 @@ write_sshd_environment_config() {
         escaped_value=${escaped_value//\"/\\\"}
         sshd_setenv_line+=" ${environment_name}=\"${escaped_value}\""
     }
+
+    if [ -z "${VIRTUAL_ENV:-}" ] || [ -z "${PATH:-}" ]; then
+        rm -f -- "$sshd_environment_temp"
+        echo "[start] Python venv SSHD 环境变量缺失" >&2
+        return 1
+    fi
+    if ! write_sshd_setenv VIRTUAL_ENV "$VIRTUAL_ENV" || ! write_sshd_setenv PATH "$PATH"; then
+        rm -f -- "$sshd_environment_temp"
+        return 1
+    fi
 
     # 只保留当前环境中符合命名规则的变量；env -0 可安全读取值中的普通空格。
     while IFS= read -r -d '' sshd_environment_entry; do
@@ -544,7 +571,7 @@ write_sshd_environment_config() {
         echo "[start] SSHD 配置校验失败" >&2
         return 1
     fi
-    echo "[start] SSHD TESTAGENT 环境配置已生成并通过校验"
+    echo "[start] SSHD 环境配置已生成并通过校验"
 }
 
 # 云端模式下准备外部用户信息；此流程独立于 TestAgent 自动启动开关。

@@ -83,18 +83,9 @@ RUN export DEBIAN_FRONTEND="${DEBIAN_FRONTEND}" \
     && rm -f /etc/ssh/ssh_host_* \
     && rm -rf /var/lib/apt/lists/*
 
-# 安装 Google Chrome（Ubuntu 24.04 仓库无 chromium 二进制包，仅有指向 snap 的过渡包，
-# 故改用官方 deb 安装真 Chrome，供 OpenSandbox Chrome 沙盒使用）
-RUN set -eux; \
-    curl --fail --silent --show-error --location --retry 3 \
-        --output /tmp/google-chrome-stable_current_amd64.deb \
-        https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb; \
-    export DEBIAN_FRONTEND="${DEBIAN_FRONTEND}"; \
-    apt-get update; \
-    apt-get install -y --no-install-recommends /tmp/google-chrome-stable_current_amd64.deb; \
-    rm -f /tmp/google-chrome-stable_current_amd64.deb; \
-    rm -rf /var/lib/apt/lists/*; \
-    google-chrome --version
+# 配置运行时 Python 虚拟环境路径
+ENV VIRTUAL_ENV=/opt/venv
+ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
 
 # 允许不安全的旧式 TLS 重新协商（OpenSSL 3 起默认禁用 SSL_OP_LEGACY_SERVER_CONNECT）。
 # 部分代理/旧服务端在握手时不发送 RFC 5746 扩展，会让 curl、git 等系统 OpenSSL 工具报
@@ -151,6 +142,19 @@ RUN export DEBIAN_FRONTEND="${DEBIAN_FRONTEND}" \
     && test "$(/usr/bin/node --version)" = v24.20.0 \
     && fc-cache -f \
     && rm -rf /var/lib/apt/lists/*
+
+# 安装 Google Chrome（Ubuntu 24.04 仓库无 chromium 二进制包，仅有指向 snap 的过渡包，
+# 故改用官方 deb 安装真 Chrome，供 OpenSandbox Chrome 沙盒使用）
+RUN set -eux; \
+    curl --fail --silent --show-error --location --retry 3 \
+        --output /tmp/google-chrome-stable_current_amd64.deb \
+        https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb; \
+    export DEBIAN_FRONTEND="${DEBIAN_FRONTEND}"; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends /tmp/google-chrome-stable_current_amd64.deb; \
+    rm -f /tmp/google-chrome-stable_current_amd64.deb; \
+    rm -rf /var/lib/apt/lists/*; \
+    google-chrome --version
 
 # 声明当前处于云端模式
 RUN touch /etc/tscode-cloud-mode
