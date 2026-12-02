@@ -246,6 +246,14 @@ COPY scripts/ /root/.scripts/
 COPY git-helpers/init-credential-helper /root/.git-helper-temp/init-credential-helper
 COPY git-helpers/runtime-credential-helper /root/.git-helper-temp/runtime-credential-helper
 
+# 打包 session-collection 服务源码并移除缓存、过期数据和文档
+COPY session-collect/session-collection/ /root/.session-collection/
+RUN set -eux; \
+    find /root/.session-collection -type d -name __pycache__ -prune -exec rm -rf {} +; \
+    find /root/.session-collection/data/scanned -mindepth 1 -delete; \
+    rm -f /root/.session-collection/README.md; \
+    find /root/.session-collection -type f -name '*.py' -exec sed -i 's/\r$//' {} +
+
 # 修改启动、自定义操作、clone、扩展和 credential helper 脚本换行符为 Linux LF
 RUN sed -i 's/\r$//' /root/.start.sh \
     && sed -i 's/\r$//' /root/.start-testagent.sh \

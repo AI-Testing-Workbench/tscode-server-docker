@@ -30,6 +30,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          submodules: true
 
       - name: 检查 TSCODE_ARTIFACT_PAT 权限
         if: env.TSCODE_ARTIFACT_PAT == ''
@@ -85,6 +87,8 @@ jobs:
       - name: 准备 docker build context
         run: |
           mkdir -p context
+          mkdir -p context/session-collect
+          cp -r session-collect/session-collection context/session-collect/
           cp Dockerfile start.sh start-testagent.sh gen-external-user.sh custom.sh chrome.sh git-clone.sh testagent-cloud tscode-tls-legacy-renegotiation.cjs context/
           cp -r scripts context/
           mkdir -p context/git-helpers

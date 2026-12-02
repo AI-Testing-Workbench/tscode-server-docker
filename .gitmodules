@@ -1,0 +1,3 @@
+[submodule "session-collect"]
+	path = session-collect
+	url = https://github.com/AI-Testing-Workbench/session-collect.git
