@@ -49,6 +49,7 @@ RUN export DEBIAN_FRONTEND="${DEBIAN_FRONTEND}" \
         bash \
         build-essential \
         cmake \
+        cron \
         git \
         gzip \
         htop \

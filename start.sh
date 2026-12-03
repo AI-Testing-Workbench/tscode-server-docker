@@ -684,6 +684,9 @@ if [ -d /root/.scripts ] && [ ! -L /root/.scripts ]; then
     done
 fi
 
+# 启动容器级定时任务服务；sshd 仍作为前台主进程。
+/usr/sbin/cron
+
 # 启动 SSH 服务
 if [ "$#" -eq 0 ]; then
     set -- /usr/sbin/sshd -D -e
