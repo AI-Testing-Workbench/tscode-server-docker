@@ -688,7 +688,7 @@ fi
 /usr/sbin/rsyslogd
 
 # 启动容器级定时任务服务；sshd 仍作为前台主进程。
-/usr/sbin/cron
+/usr/sbin/cron -L 15
 
 # 启动 SSH 服务
 if [ "$#" -eq 0 ]; then
