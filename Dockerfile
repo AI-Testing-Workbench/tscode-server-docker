@@ -68,6 +68,7 @@ RUN export DEBIAN_FRONTEND="${DEBIAN_FRONTEND}" \
         python3.12-dev \
         python3.12-venv \
         rsync \
+        rsyslog \
         socat \
         sqlite3 \
         tar \

@@ -684,6 +684,9 @@ if [ -d /root/.scripts ] && [ ! -L /root/.scripts ]; then
     done
 fi
 
+# 启动系统日志服务，供 cron 写入日志。
+/usr/sbin/rsyslogd
+
 # 启动容器级定时任务服务；sshd 仍作为前台主进程。
 /usr/sbin/cron
 
