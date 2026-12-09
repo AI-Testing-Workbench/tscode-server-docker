@@ -11,21 +11,31 @@ ssh-keygen -A
 
 # --- Start ---
 
-# 运行时挂载就绪后处理 Python 虚拟环境目录。
+# 运行时挂载就绪后，将镜像预建模板复制到空的 Python 虚拟环境目录。
 if [ -L /opt/venv ] || { [ -e /opt/venv ] && [ ! -d /opt/venv ]; }; then
     echo "[start] Python venv 路径存在但不是目录: /opt/venv" >&2
     exit 1
 fi
-if [ -d /opt/venv ]; then
-    if find /opt/venv -mindepth 1 -maxdepth 1 -printf x -quit | grep -q x; then
-        echo "[start] Python venv 目录非空，跳过创建"
-    else
-        /usr/bin/python3.12 -m venv /opt/venv
-        echo "[start] Python venv 创建完成"
-    fi
+if [ -d /opt/venv ] && find /opt/venv -mindepth 1 -maxdepth 1 -printf x -quit | grep -q x; then
+    echo "[start] Python venv 目录非空，跳过创建"
 else
-    /usr/bin/python3.12 -m venv /opt/venv
-    echo "[start] Python venv 创建完成"
+    if [ -L /opt/venv-img ] || [ ! -d /opt/venv-img ]; then
+        echo "[start] Python venv 镜像模板缺失或类型非法: /opt/venv-img" >&2
+        exit 1
+    fi
+    if [ ! -d /opt/venv ] && ! mkdir -p /opt/venv; then
+        echo "[start] Python venv 目标目录创建失败: /opt/venv" >&2
+        exit 1
+    fi
+    if ! cp -a /opt/venv-img/. /opt/venv/; then
+        if ! find /opt/venv -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +; then
+            echo "[start] Python venv 模板复制失败且部分文件清理失败" >&2
+        else
+            echo "[start] Python venv 模板复制失败，已清理部分文件" >&2
+        fi
+        exit 1
+    fi
+    echo "[start] Python venv 已从镜像模板初始化"
 fi
 
 # 容器启动只处理可选的软件镜像配置。

@@ -89,6 +89,9 @@ RUN export DEBIAN_FRONTEND="${DEBIAN_FRONTEND}" \
 ENV VIRTUAL_ENV=/opt/venv
 ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
 
+# 创建 venv
+RUN /usr/bin/python3.12 -m venv /opt/venv
+
 # 允许不安全的旧式 TLS 重新协商（OpenSSL 3 起默认禁用 SSL_OP_LEGACY_SERVER_CONNECT）。
 # 部分代理/旧服务端在握手时不发送 RFC 5746 扩展，会让 curl、git 等系统 OpenSSL 工具报
 # "write EPROTO ... final_renegotiate:unsafe legacy renegotiation disabled"。
@@ -275,6 +278,9 @@ RUN sed -i 's/\r$//' /root/.start.sh \
 
 # 暴露 SSH(2222)、Chrome 沙盒 VNC(5901) 与 DevTools(9922) 端口
 EXPOSE 2222 5901 9922
+
+# 在入口启动前将构建时创建的 venv 移出运行时挂载目标。
+RUN mv /opt/venv /opt/venv-img
 
 ENTRYPOINT ["/root/.start.sh"]
 CMD ["/usr/sbin/sshd", "-D", "-e"]
