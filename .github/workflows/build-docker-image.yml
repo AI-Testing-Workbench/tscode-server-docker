@@ -89,7 +89,7 @@ jobs:
           mkdir -p context
           mkdir -p context/session-collect
           cp -r session-collect/session-collection context/session-collect/
-          cp Dockerfile start.sh start-testagent.sh gen-external-user.sh custom.sh chrome.sh git-clone.sh testagent-cloud tscode-tls-legacy-renegotiation.cjs context/
+          cp Dockerfile start.sh environment.conf generate-ssh-environment.py start-testagent.sh gen-external-user.sh custom.sh chrome.sh git-clone.sh testagent-cloud tscode-tls-legacy-renegotiation.cjs context/
           cp -r scripts context/
           mkdir -p context/git-helpers
           cp git-helpers/init-credential-helper git-helpers/runtime-credential-helper context/git-helpers/
