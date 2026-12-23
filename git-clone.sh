@@ -8,6 +8,9 @@ umask 077
 # 镜像内固定路径；start.sh 不准备或调用 Git。
 APP_DIR=/app
 HELPER_DIR=/root/.git-helper
+# Git 全局 commit-msg hook 的固定目录和入口。
+HOOKS_DIR=/root/.gitee-common
+COMMIT_MSG_HOOK=$HOOKS_DIR/commit-msg
 # init helper 从服务轮询凭证，runtime helper 处理后续 Git 操作。
 INIT_HELPER=$HELPER_DIR/init-credential-helper
 RUNTIME_HELPER=$HELPER_DIR/runtime-credential-helper
@@ -336,6 +339,11 @@ rm -f -- "$REJECTED_FILE" || fail "" "运行期认证标记清理失败"
 if [ "$EXTRA_FILE_PREEXISTED" -eq 0 ]; then
     "$INIT_HELPER" --normalize-extra || fail "" "Git 身份文件整理失败"
 fi
+
+[ -d "$HOOKS_DIR" ] && [ -f "$COMMIT_MSG_HOOK" ] && [ -x "$COMMIT_MSG_HOOK" ] \
+    || fail "" "Git commit-msg hook 缺失或不可执行"
+git config --global core.hooksPath "$HOOKS_DIR" \
+    || fail "" "设置 Git 全局 hooksPath 失败"
 
 git config --global --unset-all credential.helper || true
 git config --global --replace-all credential.helper "$INIT_HELPER" \

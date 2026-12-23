@@ -249,6 +249,7 @@ COPY gen-external-user.sh /root/.gen-external-user.sh
 COPY custom.sh /root/.custom.sh
 COPY chrome.sh /root/.chrome.sh
 COPY git-clone.sh /root/.git-clone.sh
+COPY gitee-common/commit-msg /root/.gitee-common/commit-msg
 COPY scripts/ /root/.scripts/
 COPY git-helpers/init-credential-helper /root/.git-helper-temp/init-credential-helper
 COPY git-helpers/runtime-credential-helper /root/.git-helper-temp/runtime-credential-helper
@@ -269,6 +270,7 @@ RUN sed -i 's/\r$//' /root/.start.sh \
     && sed -i 's/\r$//' /root/.custom.sh \
     && sed -i 's/\r$//' /root/.chrome.sh \
     && sed -i 's/\r$//' /root/.git-clone.sh \
+    && sed -i 's/\r$//' /root/.gitee-common/commit-msg \
     && find /root/.scripts -maxdepth 1 -type f -name '*.sh' -exec sed -i 's/\r$//' {} + \
     && sed -i 's/\r$//' /root/.git-helper-temp/init-credential-helper \
     && sed -i 's/\r$//' /root/.git-helper-temp/runtime-credential-helper \
@@ -277,6 +279,7 @@ RUN sed -i 's/\r$//' /root/.start.sh \
     && chmod 0755 /root/.gen-external-user.sh \
     && chmod 0755 /root/.chrome.sh \
     && chmod 0755 /root/.git-clone.sh \
+    && chmod 0755 /root/.gitee-common/commit-msg \
     && chmod 0755 /root/.git-helper-temp/init-credential-helper \
     && chmod 0755 /root/.git-helper-temp/runtime-credential-helper
 

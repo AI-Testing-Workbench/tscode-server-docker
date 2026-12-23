@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+
+decodeBase64() {
+    printf '%s' "$1" | base64 --decode 2>/dev/null || printf '%s' "$1" | base64 -D
+}
+
+downloadCommitHook() {
+    echo "The local version needs to be updated, start downloading ..."
+    rm -f -- "$workdir"/commit-msg-* >/dev/null 2>&1
+    curl -o "$workdir/$hook_name" "$1"
+}
+
+workdir=$(cd -- "$(dirname -- "$0")" && pwd)
+hook_name=""
+get_hook_download_url=$(decodeBase64 'aHR0cDovL21heXVuLml0Yy5jbWJjaGluYS5jbi9YTUJfRGV2T3BzL21heXVuaG9va3MvcmF3L21hc3Rlci9jb21taXRfaG9va19kb3dubG9hZF91cmw=')
+remote_version_url=$(decodeBase64 'aHR0cDovL21heXVuLml0Yy5jbWJjaGluYS5jbi9YTUJfRGV2T3BzL21heXVuaG9va3MvcmF3L21hc3Rlci9jb21taXRfaG9va192ZXJzaW9u')
+remote_version=$(curl -s --connect-timeout 5 "$remote_version_url")
+hook_download_url=$(curl -s --connect-timeout 5 "$get_hook_download_url")
+
+if [ "$remote_version" = "" ]; then
+    exit 0
+fi
+
+unameOut=$(uname -s)
+case "$unameOut" in
+    Linux*) machine=commit-hook-Linux-$remote_version ;;
+    Darwin*) machine=commit-hook-Mac-$remote_version ;;
+    MINGW*) machine=commit-hook-Win-$remote_version.exe ;;
+esac
+
+if [ "$machine" = "commit-hook-Win-$remote_version.exe" ]; then
+    hook_name=$machine
+    if [ ! -f "$workdir/$hook_name" ]; then
+        downloadCommitHook "$hook_download_url/$hook_name"
+    fi
+else
+    hook_name=$machine
+    if [ ! -f "$workdir/$hook_name" ]; then
+        downloadCommitHook "$hook_download_url/$hook_name"
+        chmod +x "$workdir/$hook_name"
+    fi
+fi
+
+exec "$workdir/$hook_name" "$@"
