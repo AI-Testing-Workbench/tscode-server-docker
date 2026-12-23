@@ -89,7 +89,7 @@ jobs:
           mkdir -p context
           mkdir -p context/session-collect
           cp -r session-collect/session-collection context/session-collect/
-          cp Dockerfile start.sh environment.conf generate-ssh-environment.py start-testagent.sh gen-external-user.sh custom.sh chrome.sh git-clone.sh testagent-cloud tscode-tls-legacy-renegotiation.cjs context/
+          cp Dockerfile start.sh environment.conf generate-ssh-environment.py start-testagent.sh gen-external-user.sh custom.sh chrome.sh git-clone.sh git-clone-v2.sh testagent-cloud tscode-tls-legacy-renegotiation.cjs context/
           mkdir -p context/gitee-common
           cp gitee-common/commit-msg context/gitee-common/
           cp -r scripts context/
