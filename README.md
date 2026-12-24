@@ -59,11 +59,11 @@ $in="tscode-server.tar"; $out="$in.gz"; $src=[IO.File]::OpenRead($in); $dst=[IO.
 
 ## 容器启动时初始化 Git
 
-`/root/.start.sh` 启动时会准备运行期 Git wrapper/helper，并从已有 `.git-extra` 恢复 Git 身份。云端模式下，入口在 Git 初始化流程成功上报 `starting` 后立即将 `/root/.git-clone-v2.sh` 放入后台执行，不等待初始化结束；SSH、Chrome、VNC 等既有启动流程不因 Git 初始化耗时而阻塞。若配置的 `/app/<repository>` 已存在，SSH 登录默认进入该目录，否则进入 `/app`。
+`/root/.start.sh` 启动时会准备运行期 Git wrapper/helper，并从已有 `.git-extra` 恢复 Git 身份。云端模式下，无论是否跳过 Git，入口都会先上报 `starting`。当 `TESTAGENT_CLOUD_SKIP_GIT=1` 时不启动 Git 初始化脚本；为 `0`、未设置或为空时，入口在上报成功后将 `/root/.git-clone-v2.sh` 放入后台执行，不等待初始化结束；其他值会导致启动失败。若配置的 `/app/<repository>` 已存在，SSH 登录默认进入该目录，否则进入 `/app`。
 
 初始化脚本不接收参数，从容器环境读取 `TESTAGENT_CLOUD_*` 配置；凭证 API 及其请求方式保持不变。初始化期间切换到 init credential helper；成功后切回 runtime helper、安装 Git 认证失败重试入口，并将后续 SSH 登录目录设为 clone 仓库目录。clone 失败只结束后台初始化脚本，不会停止 SSH、Chrome 或 VNC 服务，也不会恢复 runtime helper。根目录 `git-clone.sh` 仍作为旧插件占位入口打包，真实初始化逻辑位于 `git-clone-v2.sh`。
 
-初始化状态的 `state/report` 请求使用 `/git/v2/{service_id}/...` 和 `X-Clone-Protocol: 2`，不回退 V1。首次 `starting` 未获服务确认时不会启动后台初始化或 SSH；兼容入口 `/root/.git-clone.sh` 成功退出不代表 Git 初始化成功。后台初始化输出写入容器日志。
+初始化状态的 `state/report` 请求使用 `/git/v2/{service_id}/...` 和 `X-Clone-Protocol: 3`，不回退旧协议；凭证接口继续使用 `/git/{service_id}/credential`。首次 `starting` 未获服务确认时不会启动后台初始化或 SSH；兼容入口 `/root/.git-clone.sh` 成功退出不代表 Git 初始化成功。后台初始化输出写入容器日志。
 
 容器默认启动 TestAgent 服务；创建容器时注入 `TESTAGENT_AUTO_START=0`（`false`/`no`/`off` 亦可）可跳过该启动步骤。
 

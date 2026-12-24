@@ -568,17 +568,29 @@ fi
 # 云模式先确认服务端接受 starting，再异步执行 Git 初始化。
 # 初始化脚本后续对 profile 的最终更新不会与本进程的 profile 写入并发。
 if [ "${TESTAGENT_CLOUD_MODE:-}" = "1" ]; then
-    INIT_HELPER=$GIT_HELPER_DIR/init-credential-helper
-    if [ ! -f /root/.git-clone-v2.sh ] || [ -L /root/.git-clone-v2.sh ]; then
-        echo "[git-clone-v2] Git 初始化脚本缺失或类型非法" >&2
-        exit 1
-    fi
-    if ! "$INIT_HELPER" --report starting; then
+    case "${TESTAGENT_CLOUD_SKIP_GIT:-0}" in
+        0 | 1)
+            CLOUD_SKIP_GIT=${TESTAGENT_CLOUD_SKIP_GIT:-0}
+            ;;
+        *)
+            echo "[git-clone-v2] TESTAGENT_CLOUD_SKIP_GIT 值非法" >&2
+            exit 1
+            ;;
+    esac
+
+    if ! "$GIT_HELPER_DIR/init-credential-helper" --report starting; then
         echo "[git-clone-v2] Git starting 状态上报失败" >&2
         exit 1
     fi
-    bash /root/.git-clone-v2.sh </dev/null &
-    echo "[git-clone-v2] Git 初始化已在后台启动"
+
+    if [ "$CLOUD_SKIP_GIT" = "0" ]; then
+        if [ ! -f /root/.git-clone-v2.sh ] || [ -L /root/.git-clone-v2.sh ]; then
+            echo "[git-clone-v2] Git 初始化脚本缺失或类型非法" >&2
+            exit 1
+        fi
+        bash /root/.git-clone-v2.sh </dev/null &
+        echo "[git-clone-v2] Git 初始化已在后台启动"
+    fi
 fi
 
 # 启动 SSH 服务
