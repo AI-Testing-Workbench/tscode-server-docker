@@ -57,6 +57,7 @@ RUN export DEBIAN_FRONTEND="${DEBIAN_FRONTEND}" \
         jq \
         less \
         libstdc++6 \
+        locales \
         ninja-build \
         openssh-server \
         passwd \
@@ -82,6 +83,7 @@ RUN export DEBIAN_FRONTEND="${DEBIAN_FRONTEND}" \
     && ln -snf /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \
     && printf '%s\n' 'Asia/Shanghai' > /etc/timezone \
     && dpkg-reconfigure --frontend noninteractive tzdata \
+    && locale-gen en_US.UTF-8 \
     && rm -f /etc/ssh/ssh_host_* \
     && rm -rf /var/lib/apt/lists/*
 
