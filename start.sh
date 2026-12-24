@@ -565,7 +565,7 @@ if ! python3 /root/.generate-ssh-environment.py 2>&1 </dev/null; then
     exit 1
 fi
 
-# 云模式先确认服务端接受 starting，再异步执行 Git 初始化。
+# 云模式未跳过 Git 时，先确认服务端接受 starting，再异步执行初始化。
 # 初始化脚本后续对 profile 的最终更新不会与本进程的 profile 写入并发。
 if [ "${TESTAGENT_CLOUD_MODE:-}" = "1" ]; then
     case "${TESTAGENT_CLOUD_SKIP_GIT:-0}" in
@@ -578,18 +578,19 @@ if [ "${TESTAGENT_CLOUD_MODE:-}" = "1" ]; then
             ;;
     esac
 
-    if ! "$GIT_HELPER_DIR/init-credential-helper" --report starting; then
-        echo "[git-clone-v2] Git starting 状态上报失败" >&2
-        exit 1
-    fi
-
     if [ "$CLOUD_SKIP_GIT" = "0" ]; then
+        if ! "$GIT_HELPER_DIR/init-credential-helper" --report starting; then
+            echo "[git-clone-v2] Git starting 状态上报失败" >&2
+            exit 1
+        fi
         if [ ! -f /root/.git-clone-v2.sh ] || [ -L /root/.git-clone-v2.sh ]; then
             echo "[git-clone-v2] Git 初始化脚本缺失或类型非法" >&2
             exit 1
         fi
         bash /root/.git-clone-v2.sh </dev/null &
         echo "[git-clone-v2] Git 初始化已在后台启动"
+    else
+        echo "[git-clone-v2] TESTAGENT_CLOUD_SKIP_GIT=1，跳过 Git 初始化"
     fi
 fi
 
