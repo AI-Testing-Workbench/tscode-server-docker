@@ -175,6 +175,8 @@ fi
 GIT_HELPER_DIR=/root/.git-helper
 GIT_RUNTIME_HELPER=$GIT_HELPER_DIR/runtime-credential-helper
 GIT_REJECTED_FILE=$GIT_HELPER_DIR/.runtime-credential-rejected
+GIT_HOOKS_DIR=/root/.gitee-common
+GIT_COMMIT_MSG_HOOK=$GIT_HOOKS_DIR/commit-msg
 RUNTIME_GIT=/usr/local/bin/git
 
 if [ ! -x /usr/bin/git ] || [ ! -x "$GIT_RUNTIME_HELPER" ]; then
@@ -236,6 +238,15 @@ if ! sed -i "s|__REJECTED_FILE__|$GIT_REJECTED_FILE|g" "$runtime_git_temp" \
     || ! mv -fT -- "$runtime_git_temp" "$RUNTIME_GIT"; then
     rm -f -- "$runtime_git_temp"
     echo "[start] 运行期 Git 入口安装失败" >&2
+    exit 1
+fi
+
+if [ ! -d "$GIT_HOOKS_DIR" ] || [ ! -f "$GIT_COMMIT_MSG_HOOK" ] || [ ! -x "$GIT_COMMIT_MSG_HOOK" ]; then
+    echo "[start] Git commit-msg hook 缺失或不可执行" >&2
+    exit 1
+fi
+if ! /usr/bin/git config --global core.hooksPath "$GIT_HOOKS_DIR"; then
+    echo "[start] 设置 Git 全局 hooksPath 失败" >&2
     exit 1
 fi
 
