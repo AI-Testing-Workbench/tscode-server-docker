@@ -52,20 +52,15 @@ fail() {
 }
 
 sanitize_git_output() {
-    local git_url=$1
-    GIT_CLONE_URL="$git_url" python3 -u -c '
-import os
+    python3 -u -c '
 import re
 import sys
 
-url = os.environ.get("GIT_CLONE_URL", "")
 secret_field = re.compile(r"""([\"]?[A-Za-z0-9_.-]*(?:password|token|secret|authorization)[A-Za-z0-9_.-]*[\"]?[ \t]*[=:][ \t]*).*""", re.IGNORECASE)
 
 for raw_line in sys.stdin:
     for line in raw_line.rstrip("\n").replace("\r", "\n").split("\n"):
         line = "".join(character for character in line if character == "\t" or (ord(character) >= 32 and ord(character) != 127))
-        if url:
-            line = line.replace(url, "<git-url>")
         line = secret_field.sub(lambda match: match.group(1) + "<redacted>", line)
         print(line, flush=True)
 '
@@ -456,7 +451,7 @@ PY
             GIT_TERMINAL_PROMPT=0 GIT_ASKPASS= SSH_ASKPASS= GIT_CONFIG_NOSYSTEM=1 LC_ALL=C \
                 timeout --signal=TERM "$REMAINING_SECONDS" "${CLONE_COMMAND[@]}" "$GIT_URL" 2>&1 \
                 | tee "$CLONE_LOG_FILE" \
-                | sanitize_git_output "$GIT_URL" >&2
+                | sanitize_git_output >&2
         ); then
             CLONE_SUCCEEDED=1
             rm -f -- "$CLONE_LOG_FILE" "$CREDENTIAL_EVENT_FILE"
@@ -469,7 +464,7 @@ PY
         fi
 
         echo "[git-clone-v2] clone 失败：attempt=$ATTEMPT/$GIT_MAX_ATTEMPTS exit=$CLONE_EXIT" >&2
-        sanitize_git_output "$GIT_URL" < "$CLONE_LOG_FILE" | limit_diagnostics >&2
+        sanitize_git_output < "$CLONE_LOG_FILE" | limit_diagnostics >&2
         if [[ "$GIT_URL" == git://* || "$GIT_URL" == git@*:* ]]; then
             fail failed_git "非 HTTP Git clone 失败，不重试"
         fi
